@@ -14,7 +14,7 @@ describe("SkinSync rules", () => {
   });
 });
 
-import { recommend } from "@/lib/skinsync";
+
 
 describe("product links", () => {
   it("every recommendation links to one exact product page, never a search page", () => {
