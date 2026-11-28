@@ -24,6 +24,9 @@ const CHIPS: { id: Concern; emoji: string; label: string }[] = [
   { id: "dullness", emoji: "🌫️", label: "Dullness" },
 ];
 const TIPS = ["Pat, don't rub — friction raises redness.", "Hard water? Finish with a splash of filtered water.", "Sunscreen indoors too: window light still tans.", "Change your pillowcase twice a week for fewer breakouts.", "Lukewarm water keeps your skin pH steadier than hot.", "Two fingers of sunscreen = enough for face and neck.", "Introduce one new product at a time, two weeks apart."];
+const approx = (v: number) => `≈ ${v.toFixed(1)}`;
+// Dermatologist contact: digits with country code, e.g. "919876543210". Empty = not connected yet.
+const DERM_PHONE = "";
 const phLabel = (v: number) => (v < 4.5 ? "Very acidic" : v <= 5.5 ? "Healthy" : v < 7 ? "Mildly acidic" : v <= 7.5 ? "Neutral" : "Alkaline");
 const today = () => new Date().toISOString().slice(0, 10);
 const DEFAULTS = { skinPh: 5.5, waterPh: 7.0 };
@@ -159,10 +162,10 @@ export function Index() {
                     <div key={s.k} className="mb-4 rounded-3xl bg-card p-5">
                       <div className="mb-3 flex items-end justify-between">
                         <span className="text-sm text-muted-foreground">{s.k}</span>
-                        <span className="text-end"><span className="block font-display text-5xl font-bold leading-none">{s.v.toFixed(1)}</span><span className="text-xs text-primary">{phLabel(s.v)}</span></span>
+                        <span className="text-end"><span className="block font-display text-5xl font-bold leading-none">{approx(s.v)}</span><span className="text-xs text-primary">Approx. · {phLabel(s.v)}</span></span>
                       </div>
                       <input type="range" min={3} max={10} step={0.1} value={s.v} onChange={(e) => s.set(Number(e.target.value))} className="ph w-full" aria-label={s.k} dir="ltr" />
-                      <div className="mt-1 flex justify-between text-[11px] text-muted-foreground" dir="ltr"><span>3</span><span>{s.hint}</span><span>10</span></div>
+                      <div className="mt-1 flex justify-between text-[11px] text-muted-foreground" dir="ltr"><span>3</span><span>{s.hint} · approximate</span><span>10</span></div>
                       <div className="mt-3 flex flex-wrap gap-2">
                         {s.presets.map((p) => (
                           <button key={p.l} onClick={() => s.set(p.v)} className={`rounded-full border px-3 py-1.5 text-xs transition ${Math.abs(s.v - p.v) < 0.05 ? "border-primary bg-primary text-primary-foreground" : "bg-background"}`}>{p.l} {p.v.toFixed(1)}</button>
@@ -187,7 +190,7 @@ export function Index() {
                     <div>
                       <p className="text-xs uppercase tracking-widest text-primary">Skin balance score</p>
                       <h1 className="text-3xl font-bold leading-tight">{t(lang, "results")}</h1>
-                      <p className="text-xs text-muted-foreground" dir="ltr">Skin {skinPh.toFixed(1)} · Water {waterPh.toFixed(1)}</p>
+                      <p className="text-xs text-muted-foreground" dir="ltr">Skin {approx(skinPh)} · Water {approx(waterPh)} (approx.)</p>
                     </div>
                   </div>
 
@@ -197,8 +200,8 @@ export function Index() {
                     <div className="flex flex-col">
                       <EditRow lang={lang} icon="🗣️" label={t(lang, "concerns")} value={concerns.length ? concerns.join(", ") : t(lang, "none")} onEdit={() => goStep(0)} />
                       <EditRow lang={lang} icon="🤳" label={t(lang, "selfie")} value={photo ? "photo taken" : t(lang, "none")} onEdit={() => goStep(1)} />
-                      <EditRow lang={lang} icon="🧴" label={t(lang, "skin")} value={skinPh.toFixed(1)} onEdit={() => goStep(2)} />
-                      <EditRow lang={lang} icon="💧" label={t(lang, "water")} value={waterPh.toFixed(1)} onEdit={() => goStep(2)} />
+                      <EditRow lang={lang} icon="🧴" label={t(lang, "skin")} value={approx(skinPh)} onEdit={() => goStep(2)} />
+                      <EditRow lang={lang} icon="💧" label={t(lang, "water")} value={approx(waterPh)} onEdit={() => goStep(2)} />
                     </div>
                   </div>
 
@@ -216,6 +219,23 @@ export function Index() {
                   </div>
                   <p className="mb-4 text-center text-xs text-muted-foreground">Swipe to see all → · Each button opens that exact product</p>
                   <button onClick={saveRitual} className="w-full rounded-full bg-accent py-4 font-bold text-accent-foreground">{saved ? t(lang, "updateRitual") : t(lang, "saveRitual")} ✨</button>
+                  <div className="mt-4 rounded-3xl bg-card p-5 shadow-soft">
+                    <p className="text-xs font-bold uppercase tracking-widest text-primary">Live expert help</p>
+                    <h3 className="mt-1 text-2xl font-bold">Talk to a certified dermatologist</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">Get a live recommendation by chat or call. Your answers and approximate pH are shared so you don't repeat yourself.</p>
+                    {DERM_PHONE ? (
+                      <div className="mt-4 grid grid-cols-2 gap-3">
+                        <a href={`https://wa.me/${DERM_PHONE}?text=${encodeURIComponent(`Hi, I'd like a skincare recommendation. Concerns: ${concerns.join(", ") || "none"}. Skin pH ${approx(skinPh)}, water pH ${approx(waterPh)}.`)}`} target="_blank" rel="noreferrer" className="rounded-full bg-primary py-3 text-center text-sm font-bold text-primary-foreground">💬 Chat now</a>
+                        <a href={`tel:+${DERM_PHONE}`} className="rounded-full border border-primary py-3 text-center text-sm font-bold text-primary">📞 Call now</a>
+                      </div>
+                    ) : (
+                      <div className="mt-4 grid grid-cols-2 gap-3 opacity-60">
+                        <span className="rounded-full bg-primary py-3 text-center text-sm font-bold text-primary-foreground">💬 Chat</span>
+                        <span className="rounded-full border border-primary py-3 text-center text-sm font-bold text-primary">📞 Call</span>
+                        <p className="col-span-2 text-center text-xs text-muted-foreground">Dermatologist line coming soon</p>
+                      </div>
+                    )}
+                  </div>
                   <div className="mt-4 flex gap-3 rounded-2xl border border-accent/40 p-4 text-xs"><ShieldAlert className="size-5 shrink-0 text-accent" /><p>{t(lang, "safety")}</p></div>
                 </div>
               )}
@@ -321,8 +341,8 @@ function Ritual({ saved, persist, lang, stale, onRescan, onEdit, onStartOver, on
         <div className="flex flex-col">
           <EditRow lang={lang} icon="🗣️" label={t(lang, "concerns")} value={saved.concerns.length ? saved.concerns.join(", ") : t(lang, "none")} onEdit={() => onEdit(0)} />
           <EditRow lang={lang} icon="🤳" label={t(lang, "selfie")} value="demo scan" onEdit={() => onEdit(1)} />
-          <EditRow lang={lang} icon="🧴" label={t(lang, "skin")} value={saved.skinPh.toFixed(1)} onEdit={() => onEdit(2)} />
-          <EditRow lang={lang} icon="💧" label={t(lang, "water")} value={saved.waterPh.toFixed(1)} onEdit={() => onEdit(2)} />
+          <EditRow lang={lang} icon="🧴" label={t(lang, "skin")} value={approx(saved.skinPh)} onEdit={() => onEdit(2)} />
+          <EditRow lang={lang} icon="💧" label={t(lang, "water")} value={approx(saved.waterPh)} onEdit={() => onEdit(2)} />
         </div>
       </div>
 
