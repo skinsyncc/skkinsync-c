@@ -72,9 +72,20 @@ export function Index() {
     if (!SR) { setStatus("Voice isn't available here. Try Chrome or Edge, or type below."); return; }
     const r = new SR(); r.lang = speechLocale(lang); r.interimResults = true;
     r.onresult = (e: any) => setText(Array.from(e.results).map((x: any) => x[0].transcript).join(" "));
-    r.onerror = (e: any) => { setStatus(e.error === "not-allowed" ? "Microphone blocked. Allow it or type below." : "Couldn't hear clearly. Try again."); setListening(false); };
+    r.onerror = (e: any) => {
+      const inFrame = window.self !== window.top;
+      const msg: Record<string, string> = {
+        "not-allowed": inFrame ? "Microphone is blocked inside this preview. Open the app in its own tab, or type below." : "Microphone blocked. Allow mic access in your browser settings, or type below.",
+        "service-not-allowed": "This browser doesn't allow voice typing. Try Chrome, or type below.",
+        "audio-capture": "No microphone found. Check your mic, or type below.",
+        network: "Voice needs internet. Check your connection, or type below.",
+        "no-speech": "Didn't hear anything. Tap and speak again.",
+      };
+      setStatus(msg[e.error] ?? "Couldn't hear clearly. Try again."); setListening(false);
+    };
     r.onend = () => { setListening(false); setStatus((s) => s || "Captured ✓"); };
-    setStatus(""); setListening(true); r.start();
+    setStatus(""); setListening(true);
+    try { r.start(); } catch { setListening(false); setStatus("Voice couldn't start. Tap again, or type below."); }
   };
   const onPhoto = (f?: File) => { if (!f) return; setPhoto(URL.createObjectURL(f)); setScan("scanning"); setTimeout(() => setScan("done"), 2200); };
   const toggle = (c: Concern) => setChips((p) => (p.includes(c) ? p.filter((x) => x !== c) : [...p, c]));
