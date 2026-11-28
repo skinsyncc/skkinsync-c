@@ -30,3 +30,4 @@ use the editor.
 <!-- LOVABLE:END -->
 
 - Voice input records audio (MediaRecorder) and transcribes server-side via AI Gateway openai/gpt-transcribe in src/lib/voice.functions.ts; browser SpeechRecognition was unreliable across browsers.
+- Keep browser recording lifecycle in useVoiceInput with feature-detected MIME selection and audio-file fallback; browser permission restrictions cannot be bypassed by app code.

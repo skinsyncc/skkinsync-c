@@ -4,6 +4,9 @@ import { Mic, Camera, ShieldAlert, ShoppingBag, Check, Globe, ArrowRight, ArrowL
 import { LANGS, t } from "@/lib/i18n";
 import { useServerFn } from "@tanstack/react-start";
 import { transcribeVoice } from "@/lib/voice.functions";
+import { useVoiceInput } from "@/hooks/use-voice-input";
+import { VOICE_URL } from "@/lib/voice";
+import { Button } from "@/components/ui/button";
 import { answersDiffer, detectConcerns, recommend, type Concern } from "@/lib/skinsync";
 
 export const Route = createFileRoute("/")({
@@ -47,7 +50,6 @@ export function Index() {
   const [step, setStep] = useState(0);
   const [text, setText] = useState("");
   const [status, setStatus] = useState("");
-  const [listening, setListening] = useState(false);
   const [chips, setChips] = useState<Concern[]>([]);
   const [photo, setPhoto] = useState<string | null>(null);
   const [scan, setScan] = useState<"idle" | "scanning" | "done">("idle");
@@ -68,38 +70,11 @@ export function Index() {
   const clearPhoto = () => { setPhoto(null); setScan("idle"); setStatus(""); };
   const startOver = () => { localStorage.removeItem(KEY); setSaved(null); setTab("match"); setStep(0); setText(""); setStatus(""); setChips([]); clearPhoto(); setSkinPh(DEFAULTS.skinPh); setWaterPh(DEFAULTS.waterPh); };
 
-  const recRef = useRef<MediaRecorder | null>(null);
   const transcribe = useServerFn(transcribeVoice);
-  const startVoice = async () => {
-    if (recRef.current) { recRef.current.stop(); return; }
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") { setStatus("This browser can't record audio. Try Chrome, or type below."); return; }
-    let stream: MediaStream;
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-    catch (e) {
-      const name = e instanceof DOMException ? e.name : "";
-      setStatus(name === "NotFoundError" ? "No microphone found. Check your mic, or type below." : window.self !== window.top ? "Microphone is blocked inside this preview. Open the app in its own tab." : "Microphone blocked. Allow mic access in your browser settings, or type below.");
-      return;
-    }
-    const rec = new MediaRecorder(stream); const chunks: Blob[] = [];
-    rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-    rec.onstop = async () => {
-      stream.getTracks().forEach((t) => t.stop()); recRef.current = null; setListening(false);
-      const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
-      if (blob.size < 1000) { setStatus("Didn't hear anything. Tap and speak again."); return; }
-      setStatus("Understanding…");
-      const fd = new FormData();
-      const ext = (rec.mimeType || "audio/webm").includes("mp4") ? "m4a" : (rec.mimeType || "").includes("ogg") ? "ogg" : "webm";
-      fd.append("audio", new File([blob], `voice.${ext}`, { type: blob.type }));
-      fd.append("lang", lang.split("-")[0] ?? "");
-      try {
-        const r = await transcribe({ data: fd });
-        if (r.error || !r.text) setStatus(r.error ?? "Didn't catch that. Try again.");
-        else { setText((p) => (p ? p + " " : "") + r.text); setStatus("Captured ✓"); }
-      } catch { setStatus("Voice needs internet. Check your connection, or type below."); }
-    };
-    recRef.current = rec; rec.start(); setListening(true); setStatus("");
-    setTimeout(() => { if (recRef.current === rec) rec.stop(); }, 15000);
-  };
+  const voice = useVoiceInput(lang, transcribe, (words) => setText((previous) => previous ? `${previous} ${words}` : words));
+  const listening = voice.phase === "recording";
+  const voiceBusy = voice.phase === "requesting" || voice.phase === "transcribing";
+  const audioRef = useRef<HTMLInputElement>(null);
   const onPhoto = (f?: File) => { if (!f) return; setPhoto(URL.createObjectURL(f)); setScan("scanning"); setTimeout(() => setScan("done"), 2200); };
   const toggle = (c: Concern) => setChips((p) => (p.includes(c) ? p.filter((x) => x !== c) : [...p, c]));
   const saveRitual = () => { persist({ skinPh, waterPh, concerns, done: saved?.done ?? {}, days: saved?.days ?? [], mood: saved?.mood ?? {} }); setTab("ritual"); };
@@ -136,12 +111,23 @@ export function Index() {
                 <div className="flex flex-col items-center text-center">
                   <h1 className="mb-2 text-4xl font-bold leading-tight">{t(lang, "speak")}</h1>
                   <p className="mb-8 text-muted-foreground">{t(lang, "tag")}</p>
-                  <button onClick={startVoice} aria-label="Start voice input" className="relative grid size-44 place-items-center rounded-full transition active:scale-95">
+                  <Button variant="ghost" disabled={voiceBusy} onClick={() => { setStatus(""); void voice.toggle(); }} aria-label={listening ? "Stop voice input" : "Start voice input"} aria-pressed={listening} className="relative grid size-44 shrink-0 place-items-center rounded-full p-0 transition active:scale-95 [&_svg]:size-14">
                     <span className="absolute inset-0 animate-spin-slow rounded-full bg-orb opacity-90 blur-[2px]" />
                     {listening && <span className="absolute inset-0 animate-ripple rounded-full bg-primary" />}
                     <span className="relative grid size-36 place-items-center rounded-full bg-background"><Mic className="size-14 text-primary" /></span>
-                  </button>
-                  <p className="mt-5 min-h-5 text-sm text-muted-foreground">{listening ? `${t(lang, "listening")} · tap again to stop` : status || t(lang, "tap")}</p>
+                  </Button>
+                  <p role="status" aria-live="polite" className="mt-5 min-h-5 text-sm text-muted-foreground">{listening ? `${t(lang, "listening")} · tap again to stop` : status || voice.message || t(lang, "tap")}</p>
+                  {voice.needsHelp && (
+                    <Button variant="outline" asChild className="mt-3">
+                      <a href={VOICE_URL} target="_blank" rel="noopener noreferrer">Open SkinSync in browser <ArrowRight /></a>
+                    </Button>
+                  )}
+                  <input ref={audioRef} type="file" accept="audio/*,.m4a,.mp3,.wav,.webm,.ogg" hidden aria-label="Voice recording" onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (file) { setStatus(""); void voice.attach(file); }
+                  }} />
+                  <Button variant="link" disabled={voiceBusy || listening} onClick={() => audioRef.current?.click()} className="mt-2"><Mic />Attach voice recording</Button>
                   <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={t(lang, "typeHint")} rows={2} className="mt-4 w-full resize-none rounded-2xl border bg-card p-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
                   {text.length > 0 && (
                     <button onClick={() => { setText(""); setStatus(""); }} className="mt-1 flex items-center gap-1 text-xs text-muted-foreground underline underline-offset-4"><X className="size-3" />Clear what you said</button>
