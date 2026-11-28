@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Mic, Camera, ShieldAlert, ShoppingBag, Check, Globe, ArrowRight, ArrowLeft, Flame, Sun, Moon, Sparkles, Droplet, Pencil, RotateCcw, Trash2, X } from "lucide-react";
-import { LANGS, t, speechLocale } from "@/lib/i18n";
+import { LANGS, t } from "@/lib/i18n";
+import { useServerFn } from "@tanstack/react-start";
+import { transcribeVoice } from "@/lib/voice.functions";
 import { answersDiffer, detectConcerns, recommend, type Concern } from "@/lib/skinsync";
 
 export const Route = createFileRoute("/")({
@@ -66,26 +68,37 @@ export function Index() {
   const clearPhoto = () => { setPhoto(null); setScan("idle"); setStatus(""); };
   const startOver = () => { localStorage.removeItem(KEY); setSaved(null); setTab("match"); setStep(0); setText(""); setStatus(""); setChips([]); clearPhoto(); setSkinPh(DEFAULTS.skinPh); setWaterPh(DEFAULTS.waterPh); };
 
-  const startVoice = () => {
-    const W = window as unknown as { SpeechRecognition?: new () => any; webkitSpeechRecognition?: new () => any };
-    const SR = W.SpeechRecognition ?? W.webkitSpeechRecognition;
-    if (!SR) { setStatus("Voice isn't available here. Try Chrome or Edge, or type below."); return; }
-    const r = new SR(); r.lang = speechLocale(lang); r.interimResults = true;
-    r.onresult = (e: any) => setText(Array.from(e.results).map((x: any) => x[0].transcript).join(" "));
-    r.onerror = (e: any) => {
-      const inFrame = window.self !== window.top;
-      const msg: Record<string, string> = {
-        "not-allowed": inFrame ? "Microphone is blocked inside this preview. Open the app in its own tab, or type below." : "Microphone blocked. Allow mic access in your browser settings, or type below.",
-        "service-not-allowed": "This browser doesn't allow voice typing. Try Chrome, or type below.",
-        "audio-capture": "No microphone found. Check your mic, or type below.",
-        network: "Voice needs internet. Check your connection, or type below.",
-        "no-speech": "Didn't hear anything. Tap and speak again.",
-      };
-      setStatus(msg[e.error] ?? "Couldn't hear clearly. Try again."); setListening(false);
+  const recRef = useRef<MediaRecorder | null>(null);
+  const transcribe = useServerFn(transcribeVoice);
+  const startVoice = async () => {
+    if (recRef.current) { recRef.current.stop(); return; }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") { setStatus("This browser can't record audio. Try Chrome, or type below."); return; }
+    let stream: MediaStream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch (e) {
+      const name = e instanceof DOMException ? e.name : "";
+      setStatus(name === "NotFoundError" ? "No microphone found. Check your mic, or type below." : window.self !== window.top ? "Microphone is blocked inside this preview. Open the app in its own tab." : "Microphone blocked. Allow mic access in your browser settings, or type below.");
+      return;
+    }
+    const rec = new MediaRecorder(stream); const chunks: Blob[] = [];
+    rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    rec.onstop = async () => {
+      stream.getTracks().forEach((t) => t.stop()); recRef.current = null; setListening(false);
+      const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+      if (blob.size < 1000) { setStatus("Didn't hear anything. Tap and speak again."); return; }
+      setStatus("Understanding…");
+      const fd = new FormData();
+      const ext = (rec.mimeType || "audio/webm").includes("mp4") ? "m4a" : (rec.mimeType || "").includes("ogg") ? "ogg" : "webm";
+      fd.append("audio", new File([blob], `voice.${ext}`, { type: blob.type }));
+      fd.append("lang", lang.split("-")[0] ?? "");
+      try {
+        const r = await transcribe({ data: fd });
+        if (r.error || !r.text) setStatus(r.error ?? "Didn't catch that. Try again.");
+        else { setText((p) => (p ? p + " " : "") + r.text); setStatus("Captured ✓"); }
+      } catch { setStatus("Voice needs internet. Check your connection, or type below."); }
     };
-    r.onend = () => { setListening(false); setStatus((s) => s || "Captured ✓"); };
-    setStatus(""); setListening(true);
-    try { r.start(); } catch { setListening(false); setStatus("Voice couldn't start. Tap again, or type below."); }
+    recRef.current = rec; rec.start(); setListening(true); setStatus("");
+    setTimeout(() => { if (recRef.current === rec) rec.stop(); }, 15000);
   };
   const onPhoto = (f?: File) => { if (!f) return; setPhoto(URL.createObjectURL(f)); setScan("scanning"); setTimeout(() => setScan("done"), 2200); };
   const toggle = (c: Concern) => setChips((p) => (p.includes(c) ? p.filter((x) => x !== c) : [...p, c]));
@@ -128,7 +141,7 @@ export function Index() {
                     {listening && <span className="absolute inset-0 animate-ripple rounded-full bg-primary" />}
                     <span className="relative grid size-36 place-items-center rounded-full bg-background"><Mic className="size-14 text-primary" /></span>
                   </button>
-                  <p className="mt-5 min-h-5 text-sm text-muted-foreground">{listening ? t(lang, "listening") : status || t(lang, "tap")}</p>
+                  <p className="mt-5 min-h-5 text-sm text-muted-foreground">{listening ? `${t(lang, "listening")} · tap again to stop` : status || t(lang, "tap")}</p>
                   <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={t(lang, "typeHint")} rows={2} className="mt-4 w-full resize-none rounded-2xl border bg-card p-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
                   {text.length > 0 && (
                     <button onClick={() => { setText(""); setStatus(""); }} className="mt-1 flex items-center gap-1 text-xs text-muted-foreground underline underline-offset-4"><X className="size-3" />Clear what you said</button>
