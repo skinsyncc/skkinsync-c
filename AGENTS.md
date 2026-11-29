@@ -31,3 +31,4 @@ use the editor.
 
 - Voice input records audio (MediaRecorder) and transcribes server-side via AI Gateway openai/gpt-transcribe in src/lib/voice.functions.ts; browser SpeechRecognition was unreliable across browsers.
 - Keep browser recording lifecycle in useVoiceInput with feature-detected MIME selection and audio-file fallback; browser permission restrictions cannot be bypassed by app code.
+- Keep instructional images in the shared PictureGuide with an enlarged view and accessible descriptions so phone users can inspect detailed examples without long instructions.

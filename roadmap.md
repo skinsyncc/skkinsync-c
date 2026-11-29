@@ -2,3 +2,5 @@
 - [x] Add face-photo guidance and clarify the scan is a demo.
 - [x] Add guidance for measured versus example skin and water pH values.
 - [x] Verify the updated screens and existing tests.
+- [x] Replace long guidance with face-photo and water pH-strip pictures.
+- [x] Verify picture guides, photo upload and pH controls on phone and desktop.
