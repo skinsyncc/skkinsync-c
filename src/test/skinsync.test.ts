@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { detectConcerns, recommend } from "@/lib/skinsync";
 
 describe("SkinSync rules", () => {
-  it("Sunita example: alkaline water + pH 5.9 + acne", () => {
+  it("Pratik example: alkaline water + pH 5.9 + acne", () => {
     const ids = recommend(5.9, 8.2, ["acne"]).map((r) => r.id);
     expect(ids).toEqual(["cleanser", "rebalance", "bha", "barrier", "spf"]);
   });

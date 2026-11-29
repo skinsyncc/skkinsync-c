@@ -132,7 +132,7 @@ export function Index() {
                   {text.length > 0 && (
                     <button onClick={() => { setText(""); setStatus(""); }} className="mt-1 flex items-center gap-1 text-xs text-muted-foreground underline underline-offset-4"><X className="size-3" />Clear what you said</button>
                   )}
-                  <button onClick={() => { setLang("hi"); setText("मुझे माथे और ठोड़ी पर मुंहासे होते हैं"); setStatus("Captured ✓ (demo)"); }} className="mt-2 text-xs text-accent underline underline-offset-4">Try Sunita's Hindi demo</button>
+                  <Button variant="link" onClick={() => { setLang("hi"); setText("मुझे माथे और ठोड़ी पर मुंहासे होते हैं"); setStatus("Captured ✓ (demo)"); }} className="mt-2 text-xs text-accent">Try Pratik's Hindi demo</Button>
                   <div className="mt-6 flex flex-wrap justify-center gap-2">
                     {CHIPS.map((c) => { const on = concerns.includes(c.id); return (
                       <button key={c.id} onClick={() => toggle(c.id)} className={`rounded-full border px-4 py-2 text-sm transition ${on ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}>{on ? "✓" : c.emoji} {c.label}</button>
@@ -144,12 +144,12 @@ export function Index() {
               {step === 1 && (
                 <div className="text-center">
                   <h1 className="mb-2 text-4xl font-bold">{t(lang, "selfie")}</h1>
-                  <p className="mb-6 text-muted-foreground">Good light, no filter, face the camera.</p>
-                  <input ref={fileRef} type="file" accept="image/*" capture="user" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
-                  <button onClick={() => fileRef.current?.click()} className="relative mx-auto block aspect-[3/4] w-60 overflow-hidden rounded-[45%] border-2 border-dashed border-primary/60 bg-card">
+                  <p className="mb-6 text-muted-foreground">A clear, front-facing photo in natural light.</p>
+                  <input ref={fileRef} type="file" accept="image/*" capture="user" hidden aria-label="Face photo" onChange={(e) => onPhoto(e.target.files?.[0])} />
+                  <Button variant="ghost" aria-label={photo ? "Replace face photo" : "Take or upload face photo"} onClick={() => fileRef.current?.click()} className="relative mx-auto block h-auto aspect-[3/4] w-60 overflow-hidden rounded-[45%] border-2 border-dashed border-primary/60 bg-card p-0">
                     {photo ? <img src={photo} alt="Your selfie" className="size-full object-cover" /> : <span className="grid size-full place-items-center text-muted-foreground"><Camera className="size-10" /></span>}
                     {scan === "scanning" && <span className="absolute inset-x-0 h-1 animate-scan bg-primary shadow-soft" />}
-                  </button>
+                  </Button>
                   {photo && (
                     <div className="mt-4 flex justify-center gap-3">
                       <button onClick={() => fileRef.current?.click()} className="flex items-center gap-1.5 rounded-full border bg-card px-4 py-2 text-sm font-medium"><RotateCcw className="size-4 text-primary" />{t(lang, "retake")}</button>
@@ -162,12 +162,23 @@ export function Index() {
                       <p className="text-muted-foreground">{concerns.length ? concerns.join(", ") : "no strong visible signs"} — retake or remove above if this is wrong.</p>
                     </div>
                   )}
+                  <section aria-labelledby="face-guide" className="mt-6 border-t pt-5 text-start">
+                    <h2 id="face-guide" className="flex items-center gap-2 text-lg font-bold"><Camera className="size-5 text-primary" />Face photo guide</h2>
+                    <ol className="mt-3 list-decimal space-y-2 ps-5 text-sm text-muted-foreground">
+                      <li>Stand near a window in even daylight. Avoid harsh sunlight, shadows and flash.</li>
+                      <li>Remove glasses and move hair away from your face. Avoid makeup, beauty filters and photo edits.</li>
+                      <li>Hold the camera at eye level. Keep your whole face visible, look straight ahead and stay still.</li>
+                      <li>Tap the camera above to take a selfie or choose a photo, depending on your device. Retake it if it is blurry or poorly lit.</li>
+                    </ol>
+                    <p className="mt-3 text-xs text-muted-foreground">This prototype shows a demo scan, not an analysis of your photo. It uses the concerns you selected or described; a selfie cannot measure skin pH or diagnose a condition.</p>
+                  </section>
                 </div>
               )}
 
               {step === 2 && (
                 <div>
                   <h1 className="mb-6 text-4xl font-bold">{t(lang, "ph")}</h1>
+                  <p className="mb-5 text-sm text-muted-foreground">Use a measured reading if you have one. The starting values and preset buttons are examples, not measurements of your skin or water.</p>
                   {[{ k: t(lang, "skin"), v: skinPh, set: setSkinPh, hint: "Healthy 4.5–5.5", presets: PRESETS.skin }, { k: t(lang, "water"), v: waterPh, set: setWaterPh, hint: "Borewell 7.5–8.5", presets: PRESETS.water }].map((s) => (
                     <div key={s.k} className="mb-4 rounded-3xl bg-card p-5">
                       <div className="mb-3 flex items-end justify-between">
@@ -188,6 +199,23 @@ export function Index() {
                     {waterPh > 7.5 ? "Alkaline water lifts skin pH after every wash — we'll add a low-pH cleanser and rebalancing toner. " : "Water is near neutral — no rebalancing needed. "}
                     {skinPh > 5.5 ? "Skin pH is above healthy, so barrier repair comes first." : skinPh < 4.5 ? "Skin is very acidic — we skip strong acids." : "Skin pH is in the healthy range."}
                   </p>
+                  <section aria-labelledby="ph-guide" className="mt-6 border-t pt-5">
+                    <h2 id="ph-guide" className="flex items-center gap-2 text-lg font-bold"><Droplet className="size-5 text-primary" />pH reading guide</h2>
+                    <dl className="mt-3 space-y-4 text-sm">
+                      <div>
+                        <dt className="font-semibold">Skin pH</dt>
+                        <dd className="mt-1 text-muted-foreground">Skin surface pH is often around 4.5–5.5, but varies. Ask a dermatologist for a reading using a skin-surface pH device. Do not infer pH from a selfie, oiliness or dryness, or put water-testing chemicals on your face.</dd>
+                      </div>
+                      <div>
+                        <dt className="font-semibold">Water pH</dt>
+                        <dd className="mt-1 text-muted-foreground">Test the water you actually wash with using water pH strips or a calibrated pH meter. Follow the kit instructions, including the reading time, then move the slider to the closest result. A water source alone does not tell you its pH; pH also does not measure hardness or drinking-water safety.</dd>
+                      </div>
+                      <div>
+                        <dt className="font-semibold">No reading yet?</dt>
+                        <dd className="mt-1 text-muted-foreground">You can leave the example values to explore the demo. Treat the resulting routine as illustrative, not a personalised clinical recommendation. Update the values after testing and consult a dermatologist for persistent irritation or before choosing treatments.</dd>
+                      </div>
+                    </dl>
+                  </section>
                 </div>
               )}
 
