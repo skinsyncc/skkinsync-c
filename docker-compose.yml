@@ -1,0 +1,11 @@
+services:
+  skinsync:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3000"
+      # Optional: enables voice transcription. Without it the app still runs; users type instead.
+      LOVABLE_API_KEY: ${LOVABLE_API_KEY:-}
+    restart: unless-stopped

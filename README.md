@@ -24,3 +24,13 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Run with Docker
+
+```sh
+docker compose up
+```
+
+Then open http://localhost:3000
+
+No keys are required. To enable voice transcription, copy `.env.example` to `.env` and set `LOVABLE_API_KEY`; without it, voice shows "key not set" and you can type instead.
