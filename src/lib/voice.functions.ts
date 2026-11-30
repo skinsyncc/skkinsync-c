@@ -11,7 +11,7 @@ export const transcribeVoice = createServerFn({ method: "POST" })
     return { file, lang };
   })
   .handler(async ({ data }) => {
-    if (!process.env.LOVABLE_API_KEY) {
+    if (!process.env["LOVABLE_API_KEY"]) {
       return { text: "", error: "Voice key not set (LOVABLE_API_KEY). Please type your concerns below." as string | null };
     }
     try {
