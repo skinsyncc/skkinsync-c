@@ -33,8 +33,6 @@ const CHIPS: { id: Concern; emoji: string; label: string }[] = [
 ];
 const TIPS = ["Pat, don't rub — friction raises redness.", "Hard water? Finish with a splash of filtered water.", "Sunscreen indoors too: window light still tans.", "Change your pillowcase twice a week for fewer breakouts.", "Lukewarm water keeps your skin pH steadier than hot.", "Two fingers of sunscreen = enough for face and neck.", "Introduce one new product at a time, two weeks apart."];
 const approx = (v: number) => `≈ ${v.toFixed(1)}`;
-// Dermatologist contact: digits with country code, e.g. "919876543210". Empty = not connected yet.
-const DERM_PHONE = "";
 const phLabel = (v: number) => (v < 4.5 ? "Very acidic" : v <= 5.5 ? "Healthy" : v < 7 ? "Mildly acidic" : v <= 7.5 ? "Neutral" : "Alkaline");
 const today = () => new Date().toISOString().slice(0, 10);
 const DEFAULTS = { skinPh: 5.5, waterPh: 7.0 };
@@ -236,23 +234,6 @@ export function Index() {
                   </div>
                   <p className="mb-4 text-center text-xs text-muted-foreground">Swipe to see all → · Each button opens that exact product</p>
                   <button onClick={saveRitual} className="w-full rounded-full bg-accent py-4 font-bold text-accent-foreground">{saved ? t(lang, "updateRitual") : t(lang, "saveRitual")} ✨</button>
-                  <div className="mt-4 rounded-3xl bg-card p-5 shadow-soft">
-                    <p className="text-xs font-bold uppercase tracking-widest text-primary">Live expert help</p>
-                    <h3 className="mt-1 text-2xl font-bold">Talk to a certified dermatologist</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">Get a live recommendation by chat or call. Your answers and approximate pH are shared so you don't repeat yourself.</p>
-                    {DERM_PHONE ? (
-                      <div className="mt-4 grid grid-cols-2 gap-3">
-                        <a href={`https://wa.me/${DERM_PHONE}?text=${encodeURIComponent(`Hi, I'd like a skincare recommendation. Concerns: ${concerns.join(", ") || "none"}. Skin pH ${approx(skinPh)}, water pH ${approx(waterPh)}.`)}`} target="_blank" rel="noreferrer" className="rounded-full bg-primary py-3 text-center text-sm font-bold text-primary-foreground">💬 Chat now</a>
-                        <a href={`tel:+${DERM_PHONE}`} className="rounded-full border border-primary py-3 text-center text-sm font-bold text-primary">📞 Call now</a>
-                      </div>
-                    ) : (
-                      <div className="mt-4 grid grid-cols-2 gap-3 opacity-60">
-                        <span className="rounded-full bg-primary py-3 text-center text-sm font-bold text-primary-foreground">💬 Chat</span>
-                        <span className="rounded-full border border-primary py-3 text-center text-sm font-bold text-primary">📞 Call</span>
-                        <p className="col-span-2 text-center text-xs text-muted-foreground">Dermatologist line coming soon</p>
-                      </div>
-                    )}
-                  </div>
                   <div className="mt-4 flex gap-3 rounded-2xl border border-accent/40 p-4 text-xs"><ShieldAlert className="size-5 shrink-0 text-accent" /><p>{t(lang, "safety")}</p></div>
                 </div>
               )}
